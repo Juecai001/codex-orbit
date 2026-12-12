@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 128 128">
+  <title>Codex · 星环</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1=".06" x2=".95" y2="1">
+      <stop stop-color="#8355fa"/>
+      <stop offset=".34" stop-color="#4e48ee"/>
+      <stop offset=".66" stop-color="#1466ee"/>
+      <stop offset="1" stop-color="#09c8c4"/>
+    </linearGradient>
+    <radialGradient id="edge" cx=".48" cy=".46" r=".65">
+      <stop stop-color="#182386" stop-opacity=".54"/>
+      <stop offset=".74" stop-color="#204bcc" stop-opacity="0"/>
+      <stop offset="1" stop-color="#b2eaff" stop-opacity=".32"/>
+    </radialGradient>
+    <linearGradient id="north" gradientUnits="userSpaceOnUse" x1="5" y1="-45" x2="22" y2="-2">
+      <stop stop-color="#fff"/><stop offset=".52" stop-color="#e5e8ff"/><stop offset="1" stop-color="#959fff"/>
+    </linearGradient>
+    <linearGradient id="east" gradientUnits="userSpaceOnUse" x1="6" y1="-44" x2="22" y2="-3">
+      <stop stop-color="#f4ffff"/><stop offset=".52" stop-color="#9ffffb"/><stop offset="1" stop-color="#26cee6"/>
+    </linearGradient>
+    <linearGradient id="west" gradientUnits="userSpaceOnUse" x1="5" y1="-43" x2="22" y2="-4">
+      <stop stop-color="#fff"/><stop offset=".52" stop-color="#bceaff"/><stop offset="1" stop-color="#609af9"/>
+    </linearGradient>
+    <path id="fold" d="M0-48C16-48 29-28 39-10C46 3 48 13 41.57 24C48.07 12.74 41.08-5.15 17-9.815C3-22 -12-21 -17-9.815C-25-33 -13-48 0-48Z"/>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#tile)"/>
+  <rect width="128" height="128" rx="30" fill="url(#edge)"/>
+  <g transform="translate(67 66) rotate(18) scale(1.045)">
+    <use xlink:href="#fold" fill="url(#north)"/>
+    <use xlink:href="#fold" transform="rotate(120)" fill="url(#east)"/>
+    <use xlink:href="#fold" transform="rotate(240)" fill="url(#west)"/>
+  </g>
+</svg>

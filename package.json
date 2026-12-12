@@ -1,0 +1,50 @@
+{
+  "name": "codex-orbit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Responsive Chinese chat frontend for a compatible Codex WebUI gateway, built with SvelteKit.",
+  "license": "(MIT AND 0BSD)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Juecai001/codex-orbit.git"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "paraglide:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy cookie globalVariable preferredLanguage baseLocale --is-server 'import.meta.env.SSR' --emit-ts-declarations",
+    "dev": "pnpm paraglide:compile && vite dev --host 127.0.0.1",
+    "build": "pnpm paraglide:compile && svelte-kit sync && node scripts/build.mjs",
+    "verify:static-build": "node ./scripts/verify-static-build.mjs",
+    "test": "node --test --test-concurrency=1 frontend-tests/*.test.mjs",
+    "check": "pnpm paraglide:compile && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@inlang/paraglide-js": "^2.16.0",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@inlang/plugin-m-function-matcher": "2.4.6",
+    "@inlang/plugin-message-format": "4.6.4",
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.48.4",
+    "@sveltejs/vite-plugin-svelte": "^7.0.0",
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/node": "^25.6.0",
+    "autoprefixer": "^10.5.0",
+    "hast-util-to-html": "^9.0.5",
+    "katex": "0.18.7",
+    "lowlight": "^3.3.0",
+    "lucide-svelte": "^1.0.1",
+    "marked": "^17.0.0",
+    "postcss": "^8.5.9",
+    "svelte": "^5.39.6",
+    "svelte-check": "^4.3.1",
+    "tailwindcss": "^4.2.2",
+    "tslib": "^2.8.1",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.8"
+  }
+}
