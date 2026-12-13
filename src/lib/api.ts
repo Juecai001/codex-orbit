@@ -976,7 +976,7 @@ export const api = {
     });
   },
 
-  async uploadAttachments(sessionId: string, files: File[], profileId: string | null = null) {
+  async uploadAttachments(sessionId: string, files: File[], profileId: string | null = null, signal?: AbortSignal) {
     const formData = new FormData();
     for (const file of files) {
       formData.append("files", file);
@@ -984,6 +984,7 @@ export const api = {
     const query = profileId ? `?profileId=${encodeURIComponent(profileId)}` : "";
     return request<{ attachments: AttachmentRecord[] }>(apiPath(`/sessions/${sessionId}/attachments${query}`), {
       method: "POST",
+      signal,
       body: formData,
       credentials: "include"
     });

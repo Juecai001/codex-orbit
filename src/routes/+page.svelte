@@ -1,5 +1,8 @@
 <script lang="ts">
   import UserBubble from "$lib/components/UserBubble.svelte";
+  import PhotoQuestion from "$lib/components/PhotoQuestion.svelte";
+  import { supportsPhoto } from "$lib/photo-question";
+  import { Camera } from "$lib/ui-icons";
   import {clockText,replyTime} from "$lib/message-time";
   import {locateSteer, messageReceipts, projectTurn, remembered, type PendingSteer} from "$lib/message-flow";
   import TidalOrbit from "$lib/components/TidalOrbit.svelte";
@@ -301,6 +304,9 @@
   let loginHcaptchaContainer = $state<HTMLDivElement | null>(null);
   let draft = $state("");
   let draftAttachments = $state<AttachmentRecord[]>([]);
+  let photoVersion = $state<number | null>(null);
+  let photoProfile: string | null = null;
+  let photoTicket: {file: File; scope: string; attachment: AttachmentRecord} | null = null;
   let fileMentionTrigger = $state<FileMentionTrigger | null>(null);
   let fileMentionResults = $state<FileMentionSearchEntry[]>([]);
   let fileMentionBusy = $state(false);
@@ -5519,6 +5525,7 @@
     composerDraftsBySession.clear();
     sessionDraftWrites.clear();
     attachmentDraftBindings.clear();
+    closePhoto();
     sessionSelectionVersion += 1;
     disconnectStream();
     clearHydrationRefresh();
@@ -8936,7 +8943,7 @@
         composerSettingsOpen = false;
       }
 
-      void api
+      const confirmation = api
         .sendMessage(sessionId, {
           prompt: draftText,
           skills: selectedSkillsSnapshot,
@@ -8945,10 +8952,11 @@
           clientUserMessageId,
           profileId: sessionProfileId
         })
-      .then(() => {
-        scheduleSessionRefresh(80);
-        scheduleSelectedSessionStateRefresh(sessionId, 80);
-      })
+        .then(() => {
+          scheduleSessionRefresh(80);
+          scheduleSelectedSessionStateRefresh(sessionId, 80);
+          return true;
+        })
         .catch((error) => {
           if (pendingQueueModeSessionKey === sessionStateKey(sessionId, sessionProfileId)) {
             clearPendingQueueMode(sessionId, sessionProfileId);
@@ -8969,6 +8977,7 @@
           finishComposerMutation(mutationSignature);
           startingMessage = false;
         });
+      if (preserveComposer) return confirmation;
     } catch (error) {
       finishComposerMutation(mutationSignature);
       if (showSessionRecoveryPromptFromError(error, selectedSessionId)) {
@@ -9045,7 +9054,7 @@
       [scopeKey]: (queuedMessageRequestCountsBySessionId[scopeKey] ?? 0) + 1
     };
 
-    void api
+    const confirmation = api
       .enqueueSessionMessage(sessionId, {
         prompt: draftText,
         clientRequestId: optimisticQueueId,
@@ -9141,6 +9150,7 @@
         if (selectedSessionBindingMatches(sessionId, sessionProfileId)) {
           noticeText = m.queue_notice();
         }
+        return true;
       })
       .catch((error) => {
         const pendingEnqueue = pendingEnqueuesByOptimisticId.get(optimisticQueueId);
@@ -9178,6 +9188,7 @@
           [scopeKey]: remainingCount
         };
       });
+    if (preserveComposer) return confirmation;
   }
 
   async function sendSteerPrompt(prompt: string, clearComposer = false) {
@@ -9593,6 +9604,73 @@
     } finally {
       submitComposerBusy = false;
     }
+  }
+
+  const photoBlocked = $derived(readOnlyRole || !conversation || uploading || sending ||
+    startingMessage || submitComposerBusy);
+
+  function openPhoto() {
+    if (photoBlocked) return;
+    photoProfile = activeProfileId;
+    photoVersion = sessionSelectionVersion;
+  }
+
+  function closePhoto() {
+    photoVersion = null;
+    photoProfile = null;
+    photoTicket = null;
+  }
+
+  // This is a separate submission. Never mix an unfinished chat draft or its
+  // attachments into the question, even when materializing a new conversation.
+  async function solvePhoto(file: File, prompt: string) {
+    const changed = "会话已切换，请关闭拍照搜题后在目标会话重新操作。";
+    if (photoVersion !== sessionSelectionVersion || photoProfile !== activeProfileId) throw new Error(changed);
+    if (photoBlocked || !supportsPhoto(selectedModel?.inputModalities)) throw new Error("请先检查模型与会话状态。");
+    const creating = !selectedSessionId;
+    const expectedVersion = sessionSelectionVersion + Number(creating);
+    errorText = "";
+    noticeText = "";
+    uploading = true;
+    let attachment: AttachmentRecord;
+    try {
+      const binding = await ensureSessionForComposer();
+      if (!binding) throw new Error(errorText || "会话还没准备好，请稍后重试。");
+      const { sessionId } = binding;
+      const profileId = profileIdForSession(sessionId);
+      const scope = sessionStateKey(sessionId, profileId);
+      const stillHere = () => photoVersion !== null && activeProfileId === photoProfile &&
+        sessionSelectionVersion === expectedVersion && selectedSessionBindingMatches(sessionId, profileId) &&
+        !readOnlyRole && getSelectedSessionBinding()?.sessionId === sessionId;
+      if (!stillHere()) throw new Error(changed);
+      photoVersion = expectedVersion;
+      if (photoTicket?.file === file && photoTicket.scope === scope) {
+        attachment = photoTicket.attachment;
+      } else {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 60000);
+        const result = await api.uploadAttachments(sessionId, [file], profileId, controller.signal)
+          .finally(() => clearTimeout(timeout));
+        if (!stillHere()) throw new Error(changed);
+        attachment = result.attachments[0];
+        if (!attachment?.id || attachment.kind !== "image") throw new Error("未收到有效题图，请重新选图。");
+        photoTicket = {file, scope, attachment};
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") throw new Error("上传超时，请检查网络后重试。");
+      const message = describeError(error).trim();
+      if (/^(?:\{|<|Failed to fetch|NetworkError|Load failed)/iu.test(message) || message.length > 160) {
+        throw new Error("题图上传失败，照片已保留。请检查网络或登录状态后再试。");
+      }
+      throw new Error(message);
+    } finally {
+      uploading = false;
+    }
+    if (!supportsPhoto(selectedModel?.inputModalities)) throw new Error("请切换到支持识图的模型。");
+    const options = {promptText: prompt, attachmentSnapshot: [attachment], preserveComposer: true};
+    const accepted = composerQueueModeActive ? await queueMessage(options) : await sendMessage(options);
+    if (!accepted) throw new Error(errorText || "未确认发送成功，请检查会话状态后再试。");
+    sendPulse(composerPanelElement);
   }
 
   function promptAttachmentPicker() {
@@ -14465,6 +14543,10 @@
                     <button class="quiet-icon" type="button" disabled={readOnlyRole || uploading} onclick={promptAttachmentPicker} title="添加附件" aria-label="添加附件">
                       {#if uploading}<RefreshCw size={18} class="animate-spin"/>{:else}<Paperclip size={19}/>{/if}
                     </button>
+                    <button class="quiet-icon photo-trigger" type="button" aria-label="拍照搜题" title="拍照搜题"
+                      aria-haspopup="dialog" disabled={photoBlocked} onclick={openPhoto}>
+                      <Camera size={20}/><span>搜题</span>
+                    </button>
                     {#if conversation}
                       {#key conversation.thread.id}
                         <ModelControls preferences={conversation.preferences} models={config?.models ?? []}
@@ -14524,6 +14606,11 @@
     </div>
   </main>
 </div>
+
+{#if photoVersion !== null && activeWorkspaceTabId === "chat" && !readOnlyRole}
+  <PhotoQuestion mobile={isMobileLayout} supported={supportsPhoto(selectedModel?.inputModalities)}
+    queued={composerQueueModeActive} blocked={photoBlocked} solve={solvePhoto} dismiss={closePhoto}/>
+{/if}
 
 {#if selectedSessionId && activeWorkspaceTabId === "chat" && sessionTurnSearchOpen}
   <SessionTurnSearchPopover

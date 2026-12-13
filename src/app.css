@@ -667,6 +667,17 @@
 .focus-shell .composer-textarea::placeholder {color:var(--focus-muted)!important;opacity:.88;}
 .focus-toolbar,.send-group {display:flex;align-items:center;gap:5px;}
 .focus-toolbar {padding:6px 10px 10px;justify-content:flex-start;}
+.focus-toolbar .photo-trigger {display:flex;justify-content:center;align-items:center;gap:5px;width:auto;padding:0 10px;border-radius:15px;font-size:13px;font-weight:550;color:var(--focus-blue);}
+@container (max-width:540px) {
+  .focus-toolbar .photo-trigger {width:44px;padding:0;}
+  .photo-trigger span {display:none;}
+  .focus-toolbar .model-trigger .effort {display:none;}
+}
+@container (max-width:335px) {
+  .focus-toolbar .model-trigger svg:not(:last-child) {display:none;}
+  .focus-toolbar .model-trigger {padding-inline:2px;}
+  .focus-toolbar:has(.stop) .quiet-icon:not(.stop) {width:38px;}
+}
 .send-group {margin-left:auto; flex:none;}
 .send {color:white;display:grid;place-items:center;flex:none; width:38px;height:38px; border-radius:50%;background:#345fec;box-shadow:0 3px 9px #305edd2e;}
 .focus-shell .send:disabled {background:var(--focus-soft);color:var(--focus-muted);opacity:1;box-shadow:none;}

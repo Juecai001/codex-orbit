@@ -60,3 +60,7 @@ export { default as Trash2 } from "lucide-svelte/icons/trash-2";
 export { default as UserCog } from "lucide-svelte/icons/user-cog";
 export { default as X } from "lucide-svelte/icons/x";
 export { default as Zap } from "lucide-svelte/icons/zap";
+export { default as Camera } from "lucide-svelte/icons/camera";
+export { default as ImageIcon } from "lucide-svelte/icons/image";
+export { default as RotateCw } from "lucide-svelte/icons/rotate-cw";
+export { default as Maximize } from "lucide-svelte/icons/maximize";
